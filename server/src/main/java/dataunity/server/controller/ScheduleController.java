@@ -1,0 +1,152 @@
+/*
+ * ReportX
+ * <p>
+ * Copyright 2021
+ * <p>
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * <p>
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * <p>
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dataunity.server.controller;
+
+
+import dataunity.core.entity.Schedule;
+import dataunity.core.entity.ScheduleLog;
+import dataunity.server.base.dto.ResponseData;
+import dataunity.server.base.dto.ScheduleBaseInfo;
+import dataunity.server.base.params.CheckNameParam;
+import dataunity.server.base.params.ScheduleBaseUpdateParam;
+import dataunity.server.base.params.ScheduleCreateParam;
+import dataunity.server.base.params.ScheduleUpdateParam;
+import dataunity.server.service.ScheduleService;
+import io.swagger.v3.oas.annotations.Operation;
+import org.quartz.SchedulerException;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(value = "/schedules")
+public class ScheduleController extends BaseController {
+
+    private final ScheduleService scheduleService;
+
+    public ScheduleController(ScheduleService scheduleService) {
+        this.scheduleService = scheduleService;
+    }
+
+    @Operation(summary  = "check schedule name")
+    @PostMapping(value = "/check/name")
+    public ResponseData<Boolean> checkName(@Validated @RequestBody CheckNameParam param) {
+        Schedule schedule = new Schedule();
+        schedule.setOrgId(param.getOrgId());
+        schedule.setName(param.getName());
+        return ResponseData.success(scheduleService.checkUnique(schedule));
+    }
+
+    @Operation(summary  = "list schedules")
+    @GetMapping
+    public ResponseData<List<ScheduleBaseInfo>> listSchedules(String orgId) {
+        return ResponseData.success(scheduleService.listSchedules(orgId));
+    }
+
+    @Operation(summary  = "list archived schedules")
+    @GetMapping("/archived")
+    public ResponseData<List<ScheduleBaseInfo>> listArchivedSchedules(String orgId) {
+        return ResponseData.success(scheduleService.listArchivedSchedules(orgId));
+    }
+
+    @Operation(summary  = "create a schedule")
+    @PostMapping
+    public ResponseData<Schedule> createSchedule(
+        @Validated @RequestBody ScheduleCreateParam createParam) {
+        return ResponseData.success(scheduleService.create(createParam));
+    }
+
+    @Operation(summary  = "get a schedule")
+    @GetMapping(value = "/{scheduleId}")
+    public ResponseData<Schedule> getSchedule(@PathVariable String scheduleId) {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.retrieve(scheduleId));
+    }
+
+
+    @Operation(summary  = "update a schedule")
+    @PutMapping(value = "/{scheduleId}")
+    public ResponseData<Boolean> updateSchedule(@PathVariable String scheduleId,
+        @Validated @RequestBody ScheduleUpdateParam updateParam) {
+        updateParam.setId(scheduleId);
+        return ResponseData.success(scheduleService.update(updateParam));
+    }
+
+    @Operation(summary  = "update a schedule base info")
+    @PutMapping(value = "/{scheduleId}/base")
+    public ResponseData<Boolean> updateScheduleBaseInfo(@PathVariable String scheduleId,
+        @Validated @RequestBody ScheduleBaseUpdateParam updateParam) {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.updateBase(updateParam));
+    }
+
+    @Operation(summary  = "delete a schedule")
+    @DeleteMapping(value = "/{scheduleId}")
+    public ResponseData<Boolean> deleteSchedule(@PathVariable String scheduleId,
+        @RequestParam boolean archive) {
+        return ResponseData.success(scheduleService.delete(scheduleId, archive, true));
+    }
+
+    @Operation(summary  = "execute a schedule")
+    @PostMapping(value = "/execute/{scheduleId}")
+    public ResponseData<Boolean> execute(@PathVariable String scheduleId) {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.execute(scheduleId));
+    }
+
+    @Operation(summary  = "start a schedule")
+    @PutMapping(value = "/start/{scheduleId}")
+    public ResponseData<Boolean> start(@PathVariable String scheduleId) throws SchedulerException {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.start(scheduleId));
+    }
+
+    @Operation(summary  = "stop a schedule")
+    @PutMapping(value = "/stop/{scheduleId}")
+    public ResponseData<Boolean> stop(@PathVariable String scheduleId) throws SchedulerException {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.stop(scheduleId));
+    }
+
+    @Operation(summary  = "get schedule logs")
+    @GetMapping(value = "/logs/{scheduleId}")
+    public ResponseData<List<ScheduleLog>> getScheduleLogs(@PathVariable String scheduleId,
+        @RequestParam int count) {
+        checkBlank(scheduleId, "scheduleId");
+        return ResponseData.success(scheduleService.getScheduleLogs(scheduleId, count));
+    }
+
+    @Operation(summary  = "unarchive schedule")
+    @PutMapping(value = "/unarchive/{scheduleId}")
+    public ResponseData<Boolean> unarchiveSchedule(@PathVariable String scheduleId,
+        @RequestParam String name,
+        @RequestParam Double index,
+        @RequestParam(required = false) String parentId) {
+        return ResponseData.success(scheduleService.unarchive(scheduleId, name, parentId, index));
+    }
+
+}

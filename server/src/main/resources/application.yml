@@ -1,0 +1,5 @@
+spring:
+    application:
+        name: pms-server
+    profiles:
+        active: local
