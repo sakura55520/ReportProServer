@@ -1,0 +1,14 @@
+
+# IDE
+.idea
+.DS_Store
+
+/dist
+/static
+/logs
+
+/server/src/main/resources/javascript/**
+**/target/**
+
+*.iml
+*.zip
